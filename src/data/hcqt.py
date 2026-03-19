@@ -1,7 +1,214 @@
+r"""CQT/VQT implementation based on the nnAudio repository: https://github.com/KinWaiCheuk/nnAudio
+Ported from the PESTO inference repository (https://github.com/SonyCSLParis/pesto) to support
+the gamma parameter for Variable-Q Transform (VQT).
+When gamma=0, this is equivalent to a standard CQT.
+When gamma>0 (e.g. gamma=7), the Q factor varies with frequency (VQT).
+"""
+from typing import Optional
+
+import numpy as np
+from scipy.signal import get_window
+
 import torch
 import torch.nn as nn
 
-from nnAudio.features.cqt import CQT
+
+def broadcast_dim(x):
+    """Auto broadcast input so that it can fit into a Conv1d"""
+    if x.dim() == 2:
+        x = x[:, None, :]
+    elif x.dim() == 1:
+        x = x[None, None, :]
+    elif x.dim() == 3:
+        pass
+    else:
+        raise ValueError("Only support input with shape = (batch, len) or shape = (len)")
+    return x
+
+
+def nextpow2(A):
+    return int(np.ceil(np.log2(A)))
+
+
+def get_window_dispatch(window, N, fftbins=True):
+    if isinstance(window, str):
+        return get_window(window, N, fftbins=fftbins)
+    elif isinstance(window, tuple):
+        if window[0] == "gaussian":
+            assert window[1] >= 0
+            sigma = np.floor(-N / 2 / np.sqrt(-2 * np.log(10 ** (-window[1] / 20))))
+            return get_window(("gaussian", sigma), N, fftbins=fftbins)
+        else:
+            Warning("Tuple windows may have undesired behaviour regarding Q factor")
+    elif isinstance(window, float):
+        Warning("You are using Kaiser window with beta factor " + str(window) + ". Correct behaviour not checked.")
+    else:
+        raise Exception("The function get_window from scipy only supports strings, tuples and floats.")
+
+
+def create_cqt_kernels(
+        Q,
+        fs,
+        fmin,
+        n_bins=84,
+        bins_per_octave=12,
+        norm=1,
+        window="hann",
+        fmax=None,
+        topbin_check=True,
+        gamma=0,
+        pad_fft=True
+):
+    """Automatically create CQT kernels in time domain.
+    When gamma > 0, this creates VQT kernels (variable Q-factor).
+    """
+    fftLen = 2 ** nextpow2(np.ceil(Q * fs / fmin))
+
+    if (fmax is not None) and (n_bins is None):
+        n_bins = np.ceil(bins_per_octave * np.log2(fmax / fmin))
+        freqs = fmin * 2.0 ** (np.r_[0:n_bins] / np.double(bins_per_octave))
+    elif (fmax is None) and (n_bins is not None):
+        freqs = fmin * 2.0 ** (np.r_[0:n_bins] / np.double(bins_per_octave))
+    else:
+        n_bins = np.ceil(bins_per_octave * np.log2(fmax / fmin))
+        freqs = fmin * 2.0 ** (np.r_[0:n_bins] / np.double(bins_per_octave))
+
+    if np.max(freqs) > fs / 2 and topbin_check:
+        raise ValueError(
+            "The top bin {}Hz has exceeded the Nyquist frequency, "
+            "please reduce the n_bins".format(np.max(freqs))
+        )
+
+    alpha = 2.0 ** (1.0 / bins_per_octave) - 1.0
+    lengths = np.ceil(Q * fs / (freqs + gamma / alpha))
+
+    # get max window length depending on gamma value
+    max_len = int(max(lengths))
+    fftLen = int(2 ** (np.ceil(np.log2(max_len))))
+
+    tempKernel = np.zeros((int(n_bins), int(fftLen)), dtype=np.complex64)
+
+    for k in range(0, int(n_bins)):
+        freq = freqs[k]
+        l = lengths[k]
+
+        # Centering the kernels
+        if l % 2 == 1:  # pad more zeros on RHS
+            start = int(np.ceil(fftLen / 2.0 - l / 2.0)) - 1
+        else:
+            start = int(np.ceil(fftLen / 2.0 - l / 2.0))
+
+        window_dispatch = get_window_dispatch(window, int(l), fftbins=True)
+        sig = window_dispatch * np.exp(np.r_[-l // 2: l // 2] * 1j * 2 * np.pi * freq / fs) / l
+
+        if norm:
+            tempKernel[k, start: start + int(l)] = sig / np.linalg.norm(sig, norm)
+        else:
+            tempKernel[k, start: start + int(l)] = sig
+
+    return tempKernel, fftLen, torch.tensor(lengths).float(), freqs
+
+
+class BaseCQT(nn.Module):
+    def __init__(
+            self,
+            sr=22050,
+            hop_length=512,
+            fmin=32.70,
+            fmax=None,
+            n_bins=84,
+            bins_per_octave=12,
+            gamma=0,
+            filter_scale=1,
+            norm=1,
+            window="hann",
+            center: bool = True,
+            trainable=False,
+            output_format="Magnitude"
+    ):
+        super(BaseCQT, self).__init__()
+
+        self.trainable = trainable
+        self.n_bins = n_bins
+        self.hop_length = hop_length
+        self.center = center
+        self.output_format = output_format
+
+        # creating kernels for CQT
+        Q = float(filter_scale) / (2 ** (1 / bins_per_octave) - 1)
+
+        cqt_kernels, self.kernel_width, lengths, freqs = create_cqt_kernels(
+            Q, sr, fmin, n_bins, bins_per_octave, norm, window, fmax, gamma=gamma
+        )
+
+        self.register_buffer("sqrt_lengths", lengths.sqrt_().unsqueeze_(-1))
+        self.frequencies = freqs
+
+        self.cqt_kernels = torch.from_numpy(cqt_kernels).unsqueeze(1)
+
+    @torch.no_grad()
+    def init_weights(self):
+        self.conv.weight.copy_(torch.cat((self.cqt_kernels.real, -self.cqt_kernels.imag), dim=0))
+        self.conv.weight.requires_grad = self.trainable
+
+    def forward(self, x, output_format=None, normalization_type="librosa"):
+        output_format = output_format or self.output_format
+
+        x = broadcast_dim(x)
+
+        # CQT
+        cqt = self.conv(x).view(x.size(0), 2, self.n_bins, -1)
+
+        if normalization_type == "librosa":
+            cqt *= self.sqrt_lengths
+        elif normalization_type == "convolutional":
+            pass
+        elif normalization_type == "wrap":
+            cqt *= 2
+        else:
+            raise ValueError(
+                "The normalization_type %r is not part of our current options." % normalization_type
+            )
+
+        if output_format == "Magnitude":
+            margin = 1e-8 if self.trainable else 0
+            return cqt.pow(2).sum(-3).add(margin).sqrt()
+
+        if output_format == "Complex":
+            return cqt.permute(0, 2, 3, 1)  # shape: (batch_size, n_bins, n_timesteps, 2)
+
+        cqt_real, cqt_imag = cqt.split(self.n_bins, dim=-2)
+        if output_format == "Phase":
+            phase_real = torch.cos(torch.atan2(cqt_imag, cqt_real))
+            phase_imag = torch.sin(torch.atan2(cqt_imag, cqt_real))
+            return torch.stack((phase_real, phase_imag), -1)
+
+        raise ValueError(f"Invalid output format: {output_format}.")
+
+
+class RegularCQT(BaseCQT):
+    def __init__(self, *args, pad_mode="reflect", **kwargs):
+        super().__init__(*args, **kwargs)
+
+        padding = self.kernel_width // 2 if self.center else 0
+
+        self.conv = nn.Conv1d(1,
+                              2 * self.n_bins,
+                              kernel_size=self.kernel_width,
+                              stride=self.hop_length,
+                              padding=padding,
+                              padding_mode=pad_mode,
+                              bias=False)
+
+        self.init_weights()
+
+
+class CQT:
+    """Factory class that creates a RegularCQT.
+    When gamma=0, this is a standard CQT. When gamma>0, this is a VQT.
+    """
+    def __new__(cls, *args, **kwargs):
+        return RegularCQT(*args, **kwargs)
 
 
 class HarmonicCQT(nn.Module):
@@ -11,10 +218,11 @@ class HarmonicCQT(nn.Module):
             sr: int = 22050,
             hop_length: int = 512,
             fmin: float = 32.7,
-            fmax: float | None = None,
+            fmax: Optional[float] = None,
             bins_per_semitone: int = 1,
             n_bins: int = 84,
-            center_bins: bool = True
+            center_bins: bool = True,
+            gamma: int = 0
     ):
         super(HarmonicCQT, self).__init__()
 
@@ -22,14 +230,14 @@ class HarmonicCQT(nn.Module):
             fmin = fmin / 2 ** ((bins_per_semitone - 1) / (24 * bins_per_semitone))
 
         self.cqt_kernels = nn.ModuleList([
-            CQT(sr=sr, hop_length=hop_length, fmin=h*fmin, fmax=fmax, n_bins=n_bins,
-                bins_per_octave=12*bins_per_semitone, output_format="Complex", verbose=False)
+            CQT(sr=sr, hop_length=hop_length, fmin=h * fmin, fmax=fmax, n_bins=n_bins,
+                bins_per_octave=12 * bins_per_semitone, gamma=gamma,
+                output_format="Complex")
             for h in harmonics
         ])
 
     def forward(self, audio_waveforms: torch.Tensor):
         r"""
-
         Returns:
             Harmonic CQT, shape (num_channels, num_harmonics, num_freqs, num_timesteps, 2)
         """

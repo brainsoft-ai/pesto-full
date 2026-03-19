@@ -5,7 +5,7 @@ defaults:
   - progress_bar
   - loss_weighting
   - mir_eval
-  - pitch_histogram
+  # - pitch_histogram  # disabled: sends large tables to wandb
   - _self_
 
 model_summary:

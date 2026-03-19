@@ -196,6 +196,8 @@ class PESTO(LightningModule):
         shift, std = diff.median(), diff.std()
 
         log.info(f"Estimated shift: {shift.cpu().item():.3f} (std = {std.cpu().item():.3f})")
+        self.log("shift/value", shift, sync_dist=True)
+        self.log("shift/std", std, sync_dist=True)
 
         # 6. Update `self.shift` value
         self.shift.fill_(shift)

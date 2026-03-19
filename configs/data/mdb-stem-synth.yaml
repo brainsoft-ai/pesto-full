@@ -1,0 +1,6 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/mdb-stem-synth.csv
+annot_files: ${paths.data_dir}/mdb-stem-synth_annot.csv
+hop_duration: 2.9024943310657597  # 128/44100

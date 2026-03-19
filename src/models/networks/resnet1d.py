@@ -93,7 +93,7 @@ class Resnet1d(nn.Module):
             nn.Dropout(p=p_dropout)
         )
         self.n_prefilt_layers = n_prefilt_layers
-        self.prefilt_layers = nn.ModuleList(*[
+        self.prefilt_layers = nn.ModuleList([
             nn.Sequential(
                 nn.Conv1d(in_channels=n_ch[0],
                           out_channels=n_ch[0],

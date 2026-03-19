@@ -62,7 +62,8 @@ class MIREvalCallback(pl.Callback):
         metrics = self.compute_metrics(predictions, labels)
         pl_module.log_dict({log_path.format(k): v for k, v in metrics.items()}, sync_dist=True)
 
-        self.plot_pitch_error_cdf(predictions, labels, labels > 0)
+        if self.cdf_resolution > 0:
+            self.plot_pitch_error_cdf(predictions, labels, labels > 0)
 
     @staticmethod
     def compute_metrics(predictions: np.ndarray, labels: np.ndarray) -> Mapping[str, float]:

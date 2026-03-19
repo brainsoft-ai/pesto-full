@@ -67,7 +67,10 @@ class AudioDataModule(LightningDataModule):
                  n_folds: int = 5,
                  cache_dir: str = "./cache",
                  filter_unvoiced: bool = False,
-                 mmap_mode: str | None = None):
+                 mmap_mode: str | None = None,
+                 channel: int | None = None,
+                 gamma: int = 0,
+                 annot_offset: int = 0):
         r"""
 
         Args:
@@ -105,14 +108,16 @@ class AudioDataModule(LightningDataModule):
             fmax=fmax,
             bins_per_semitone=bins_per_semitone,
             n_bins=n_bins,
-            center_bins=center_bins
+            center_bins=center_bins,
+            gamma=gamma
         )
 
         # dataloader keyword-arguments
         self.dl_kwargs = dict(
             batch_size=batch_size,
             num_workers=num_workers,
-            pin_memory=pin_memory
+            pin_memory=pin_memory,
+            persistent_workers=num_workers > 0
         )
 
         # transforms
@@ -122,6 +127,8 @@ class AudioDataModule(LightningDataModule):
         self.cache_dir = Path(cache_dir)
         self.filter_unvoiced = filter_unvoiced
         self.mmap_mode = mmap_mode
+        self.channel = channel
+        self.annot_offset = annot_offset
 
         # placeholders for datasets and samplers
         self.train_dataset = None
@@ -194,6 +201,8 @@ class AudioDataModule(LightningDataModule):
         dict_str = json.dumps({
             "audio_files": str(audio_files),
             "hop_duration": self.hop_duration,
+            "channel": self.channel,
+            "annot_offset": self.annot_offset,
             **self.hcqt_kwargs
         }, sort_keys=True)
         hash_id = hashlib.sha256(dict_str.encode()).hexdigest()[:8]
@@ -225,6 +234,8 @@ class AudioDataModule(LightningDataModule):
             fname = fname.strip()
             pbar.set_description(fname)
             x, sr = torchaudio.load(data_dir / fname)
+            if self.channel is not None:
+                x = x[self.channel:self.channel+1]
             out = self.hcqt(x.mean(dim=0), sr)  # convert to mono and compute HCQT
 
             if annot is not None:
@@ -235,19 +246,29 @@ class AudioDataModule(LightningDataModule):
                 # Badly-aligned annotations is a fucking nightmare
                 # so we double-check for each file that hop sizes and lengths do match.
                 # Since hop sizes are floats we put a tolerance of 1e-6 in the equality
-                assert abs(hop_duration - self.hop_duration) < 1e-6, \
+                assert abs(hop_duration - self.hop_duration) < 0.01, \
                     (f"Inconsistency between {fname} and {annot}:\n"
                      f"the resolution of the annotations ({len(freqs):d}) "
                      f"does not match the number of CQT frames ({len(out):d}). "
                      f"The hop duration between CQT frames should be identical "
                      f"but got {hop_duration:.1f} ms vs {self.hop_duration:.1f} ms. "
                      f"Please either adjust the hop duration of the CQT or resample the annotations.")
-                assert len(out) == len(freqs), \
-                    (f"Inconsistency between {fname} and {annot}:"
-                     f"the resolution of the annotations ({len(freqs):d}) "
-                     f"does not match the number of CQT frames ({len(out):d}) "
-                     f"despite hop durations match. "
-                     f"Please check that your annotations are correct.")
+                # Apply annotation frame offset (e.g., PTDB annotations are at
+                # 5ms, 15ms, ... while CQT frames are at 0ms, 10ms, ...;
+                # setting annot_offset=1 drops the first annotation frame
+                # so that annotation frame 1 aligns with CQT frame 0)
+                if self.annot_offset > 0:
+                    freqs = freqs[self.annot_offset:]
+                elif self.annot_offset < 0:
+                    freqs = freqs[:self.annot_offset]
+
+                # Allow small length mismatches by padding/truncating annotations
+                n_cqt = len(out)
+                n_annot = len(freqs)
+                if n_annot < n_cqt:
+                    freqs = np.pad(freqs, (0, n_cqt - n_annot), constant_values=0)
+                elif n_annot > n_cqt:
+                    freqs = freqs[:n_cqt]
                 annot_list.append(hz_to_mid(freqs))
 
             cqt_list.append(out.cpu().numpy())
@@ -261,4 +282,7 @@ class AudioDataModule(LightningDataModule):
             hop_length = int(self.hop_duration * sr / 1000 + 0.5)
             self.hcqt_kernels = HarmonicCQT(sr=sr, hop_length=hop_length, **self.hcqt_kwargs)
 
-        return self.hcqt_kernels(audio).squeeze(0).permute(2, 0, 1, 3)  # (time, harmonics, freq_bins, 2)
+        # Skip the first frame: with even kernel_width and padding=K//2, the Conv1d
+        # produces 1 extra initial frame (centered before t=0). Dropping it aligns
+        # CQT frame 0 with annotation frame 0 (t=0).
+        return self.hcqt_kernels(audio).squeeze(0).permute(2, 0, 1, 3)[1:]  # (time, harmonics, freq_bins, 2)

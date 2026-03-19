@@ -9,10 +9,10 @@ encoder:
     - 30
     - 10
     - 3
-  n_prefilt_layers: 2
-  prefilt_kernel_size: 15
+  n_prefilt_layers: 3
+  prefilt_kernel_size: 39
   residual: true
-  n_bins_in: ${eval:88 * ${data.bins_per_semitone}}
+  n_bins_in: ${eval:${data.n_bins} - 2 * ${model.pitch_shift_kwargs.max_steps}}
   output_dim: ${eval:128 * ${data.bins_per_semitone}}
 
 equiv_loss_fn:
