@@ -1,0 +1,24 @@
+# @package _global_
+
+# DJT VQT γ=7 causal + true 37ms align + km=8 (largest K, 2x PESTO).
+# Compare with v8e (km=8 with buggy offset=592→12.3ms) to isolate alignment effect.
+# Compare with v8g (km=4 with offset_sec=0.037, RPA 82.6%) to isolate K effect.
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km8-sec-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km8-sec
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "true-aligned", "km8", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km8-sec-100ep
+    project: pesto-rk2s
+    tags: ${tags}

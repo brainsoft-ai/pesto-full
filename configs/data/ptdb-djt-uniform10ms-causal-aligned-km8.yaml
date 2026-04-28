@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT uniform mode (gamma=0) + 10ms half-life + causal + 37ms align + km=8.
+# K = nextpow2(48000 × 0.010 × 8) = 4096 @48kHz (= 85ms; half of PESTO 171ms).
+# Tests if longer K with same short hl helps capture pitch better.
+frontend: djt
+gamma: 0                          # uniform mode
+djt_half_life_sec: 0.01           # 10ms
+djt_kernel_multiplier: 8          # km=8 (vs km=4 in companion run)
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037      # 37ms

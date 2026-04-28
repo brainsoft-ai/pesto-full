@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT VQT γ=7 causal + true 37ms align + km=2 (K=4096 @48kHz, 85ms).
+# Test how short the kernel can be while preserving RPA.
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km2-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km2
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "true-aligned", "km2", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km2-100ep
+    project: pesto-rk2s
+    tags: ${tags}

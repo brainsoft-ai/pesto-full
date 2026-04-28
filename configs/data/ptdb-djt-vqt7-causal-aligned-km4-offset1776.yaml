@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + causal-aligned + kernel_multiplier=4 + TRUE 37ms offset.
+# PTDB native sr = 48kHz (no resample), so 37ms × 48kHz = 1776 samples.
+# spec[0] chunk ends at audio[1776 samples] = 37ms exactly = end of GT[0] window.
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 4          # K=8192 at 48kHz (matches PESTO VQT)
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_samples: 1776   # 37ms × 48kHz (corrected from prior 592 = 12.3ms)

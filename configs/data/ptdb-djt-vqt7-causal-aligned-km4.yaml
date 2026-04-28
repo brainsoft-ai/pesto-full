@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + causal-aligned + kernel_multiplier=4 (matches PESTO VQT K=2048 @16kHz).
+# Compared to v8e (km=8, K=4096), this halves the kernel length to PESTO-equivalent.
+# At γ=7 fmin, half-life ~29ms; km=4 → K=2048 (covers ~4 half-lives ≈ 95% envelope mass).
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 4          # was 8 in v8e → now matches PESTO VQT K=2048
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_samples: 592    # 37ms × 16kHz

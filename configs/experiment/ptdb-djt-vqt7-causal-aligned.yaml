@@ -1,0 +1,23 @@
+# @package _global_
+
+# PTDB experiment with DJT-VQT γ=7 frontend, strict-causal mode, and GT-aligned timing.
+# spec[i] at audio time 37 + 10i ms is naturally aligned with PTDB GT[i] window [5+10i, 37+10i] ms.
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "gt-aligned", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 50
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned
+    project: pesto-rk2s
+    tags: ${tags}

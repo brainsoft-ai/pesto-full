@@ -1,0 +1,16 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT (Green function) frontend, uniform half-life mode (gamma=0 → uniform in this DJTConfig)
+frontend: djt
+gamma: 0
+djt_half_life_sec: 0.05         # 50ms (matches gf-pitchnet hl50ms reference)
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.5          # PESTO eq.20 max refill (m=1/2)

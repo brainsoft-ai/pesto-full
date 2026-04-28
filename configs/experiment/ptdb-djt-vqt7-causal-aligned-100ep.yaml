@@ -1,0 +1,24 @@
+# @package _global_
+
+# Same as ptdb-djt-vqt7-causal-aligned but with max_epochs=100 to give more
+# learning time at higher LR after the ~20-epoch lock-in transient.
+# Cache reuses the existing data hash (same DJT extraction settings).
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "gt-aligned", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-100ep
+    project: pesto-rk2s
+    tags: ${tags}

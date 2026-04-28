@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + causal + 29ms alignment + kernel_multiplier=8.
+# 29ms ≈ γ=7 fmin half-life; first spec frame ends at audio[29ms] (vs 37ms = end of GT window).
+# Test how alignment time affects RPA (compare with v8i 37ms).
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 8          # K=16384 @48kHz
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.029      # 29ms — sr-consistent (= 1392 @48k, 464 @16k)

@@ -1,0 +1,23 @@
+# @package _global_
+
+# Ablation: best config (v8g) but with filter_unvoiced=false.
+# Tests whether GT-based voicing filter was the source of alignment dependence.
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km4-offset1776-novf-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km4-offset1776-novf
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "true-aligned", "km4", "offset1776", "novf", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km4-offset1776-novf-100ep
+    project: pesto-rk2s
+    tags: ${tags}

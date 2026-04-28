@@ -1,0 +1,19 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + causal + true 37ms alignment + kernel_multiplier=2 (K halved vs km=4).
+# Use causal_offset_sec=0.037 so offset auto-scales: 1776 at 48kHz, 592 at 16kHz (consistent 37ms).
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 2          # K = nextpow2(48000 × 0.0294 × 2) = 4096 @48kHz (half of km=4's K=8192)
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037      # 37ms — sr-independent; auto-scales to 1776 (48k) / 592 (16k)

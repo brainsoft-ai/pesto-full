@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT uniform 30ms half-life + km=4 + causal + 37ms align.
+# K=8192 @48kHz (171ms). Compare envelope shape at fixed K with v8g (γ=7) and v8k (uniform 20ms).
+#
+# Run: python src/train.py experiment=ptdb-djt-uniform30ms-causal-aligned-km4-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-uniform30ms-causal-aligned-km4
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "uniform", "hl30ms", "causal", "true-aligned", "km4", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-uniform30ms-causal-aligned-km4-100ep
+    project: pesto-rk2s
+    tags: ${tags}

@@ -1,0 +1,18 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT (Green function) frontend in VQT γ=7 mode + strict-causal window (no refill).
+# At time t, chunk = audio[t-K+1..t]. No lookahead, no refill copies.
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0 (per-freq half-life)
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.0            # no refill
+djt_causal: true                  # strict-causal mode

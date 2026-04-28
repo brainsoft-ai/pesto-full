@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT uniform mode (gamma=0) + 10ms half-life + causal + 37ms align + km=4.
+# K = nextpow2(48000 × 0.010 × 4) = 2048 @48kHz (= 43ms; quarter of PESTO 171ms).
+# Tests very short time integration; envelope at kernel start = 6.25% mass.
+frontend: djt
+gamma: 0                          # uniform mode
+djt_half_life_sec: 0.01           # 10ms uniform (vs 20ms in v8k, 50ms in v8a)
+djt_kernel_multiplier: 4
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037      # 37ms (= end of GT[0] window)

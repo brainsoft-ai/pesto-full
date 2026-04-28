@@ -1,0 +1,6 @@
+early_stopping:
+  _target_: lightning.pytorch.callbacks.EarlyStopping
+  monitor: loss/loss/train
+  patience: 10
+  mode: min
+  verbose: true

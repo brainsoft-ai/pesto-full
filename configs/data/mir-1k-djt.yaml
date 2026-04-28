@@ -1,0 +1,15 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/mir-1k.csv
+annot_files: ${paths.data_dir}/mir-1k_annot.csv
+hop_duration: 20.
+channel: 1  # right channel = isolated vocals
+frontend: djt
+gamma: 0
+djt_half_life_sec: 0.01
+djt_kernel_multiplier: 20
+
+transforms:
+  - _target_: src.data.transforms.ToLogMagnitude
+  - _target_: src.data.transforms.PerFrameNormalize

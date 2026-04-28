@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT VQT γ=7 causal-aligned with PESTO-equivalent kernel size (km=4, K=2048).
+# Compared to v8e: same setup but kernel_multiplier 8→4 (K halved to match PESTO VQT).
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km4-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km4
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "gt-aligned", "km4", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km4-100ep
+    project: pesto-rk2s
+    tags: ${tags}

@@ -1,0 +1,19 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# RK2S frontend with VQT γ=7 + 37ms GT alignment — drop-in replacement of v8g (DJT γ=7).
+# RK2S is inherently causal (state-based IIR). causal_offset_sec=0.037 trims first 37ms
+# of audio so spec[i] reflects state at original time i*hop + 37ms (= end of GT[i] window).
+frontend: rk2s
+gamma: 7
+rk2s_vqt_gamma: 7.0
+rk2s_damping_ratio: 0.001
+rk2s_spectrogram_type: 0
+rk2s_causal_offset_sec: 0.037

@@ -19,6 +19,15 @@ class ToLogMagnitude(nn.Module):
         return x
 
 
+class PerFrameNormalize(nn.Module):
+    """Per-frame mean subtraction + std normalization along the frequency axis."""
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: (batch, harmonics, freq_bins)
+        mean = x.mean(dim=-1, keepdim=True)
+        std = x.std(dim=-1, keepdim=True).clamp(min=1e-6)
+        return (x - mean) / std
+
+
 class BatchRandomNoise(nn.Module):
     def __init__(
             self,

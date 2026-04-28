@@ -16,6 +16,8 @@ import torchaudio
 from lightning import LightningDataModule
 
 from src.data.hcqt import HarmonicCQT
+from src.data.djt.harmonic_djt import HarmonicDJT
+from src.data.rk2s_frontend import HarmonicRK2S
 
 
 log = logging.getLogger(__name__)
@@ -70,7 +72,18 @@ class AudioDataModule(LightningDataModule):
                  mmap_mode: str | None = None,
                  channel: int | None = None,
                  gamma: int = 0,
-                 annot_offset: int = 0):
+                 annot_offset: int = 0,
+                 frontend: str = "vqt",
+                 djt_half_life_sec: float = 0.01,
+                 djt_kernel_multiplier: int = 8,
+                 djt_refill_factor: float = 0.0,
+                 djt_causal: bool = False,
+                 djt_causal_offset_samples: int = 0,
+                 djt_causal_offset_sec: float = 0.0,
+                 rk2s_damping_ratio: float = 0.001,
+                 rk2s_vqt_gamma: float = 0.0,
+                 rk2s_spectrogram_type: int = 0,
+                 rk2s_causal_offset_sec: float = 0.0):
         r"""
 
         Args:
@@ -129,6 +142,17 @@ class AudioDataModule(LightningDataModule):
         self.mmap_mode = mmap_mode
         self.channel = channel
         self.annot_offset = annot_offset
+        self.frontend = frontend
+        self.djt_half_life_sec = djt_half_life_sec
+        self.djt_kernel_multiplier = djt_kernel_multiplier
+        self.djt_refill_factor = djt_refill_factor
+        self.djt_causal = djt_causal
+        self.djt_causal_offset_samples = djt_causal_offset_samples
+        self.djt_causal_offset_sec = djt_causal_offset_sec
+        self.rk2s_damping_ratio = rk2s_damping_ratio
+        self.rk2s_vqt_gamma = rk2s_vqt_gamma
+        self.rk2s_spectrogram_type = rk2s_spectrogram_type
+        self.rk2s_causal_offset_sec = rk2s_causal_offset_sec
 
         # placeholders for datasets and samplers
         self.train_dataset = None
@@ -203,6 +227,17 @@ class AudioDataModule(LightningDataModule):
             "hop_duration": self.hop_duration,
             "channel": self.channel,
             "annot_offset": self.annot_offset,
+            "frontend": self.frontend,
+            "djt_half_life_sec": self.djt_half_life_sec,
+            "djt_kernel_multiplier": self.djt_kernel_multiplier,
+            "djt_refill_factor": self.djt_refill_factor,
+            "djt_causal": self.djt_causal,
+            "djt_causal_offset_samples": self.djt_causal_offset_samples,
+            "djt_causal_offset_sec": self.djt_causal_offset_sec,
+            "rk2s_damping_ratio": self.rk2s_damping_ratio,
+            "rk2s_vqt_gamma": self.rk2s_vqt_gamma,
+            "rk2s_spectrogram_type": self.rk2s_spectrogram_type,
+            "rk2s_causal_offset_sec": self.rk2s_causal_offset_sec,
             **self.hcqt_kwargs
         }, sort_keys=True)
         hash_id = hashlib.sha256(dict_str.encode()).hexdigest()[:8]
@@ -280,9 +315,29 @@ class AudioDataModule(LightningDataModule):
         if sr != self.hcqt_sr:
             self.hcqt_sr = sr
             hop_length = int(self.hop_duration * sr / 1000 + 0.5)
-            self.hcqt_kernels = HarmonicCQT(sr=sr, hop_length=hop_length, **self.hcqt_kwargs)
+            if self.frontend == "djt":
+                self.hcqt_kernels = HarmonicDJT(sr=sr, hop_length=hop_length,
+                                                half_life_sec=self.djt_half_life_sec,
+                                                kernel_multiplier=self.djt_kernel_multiplier,
+                                                refill_factor=self.djt_refill_factor,
+                                                causal=self.djt_causal,
+                                                causal_offset_samples=self.djt_causal_offset_samples,
+                                                causal_offset_sec=self.djt_causal_offset_sec,
+                                                **self.hcqt_kwargs)
+            elif self.frontend == "rk2s":
+                self.hcqt_kernels = HarmonicRK2S(sr=sr, hop_length=hop_length,
+                                                  rk2s_damping_ratio=self.rk2s_damping_ratio,
+                                                  rk2s_vqt_gamma=self.rk2s_vqt_gamma,
+                                                  rk2s_spectrogram_type=self.rk2s_spectrogram_type,
+                                                  causal_offset_sec=self.rk2s_causal_offset_sec,
+                                                  **self.hcqt_kwargs)
+            else:
+                self.hcqt_kernels = HarmonicCQT(sr=sr, hop_length=hop_length, **self.hcqt_kwargs)
 
-        # Skip the first frame: with even kernel_width and padding=K//2, the Conv1d
-        # produces 1 extra initial frame (centered before t=0). Dropping it aligns
-        # CQT frame 0 with annotation frame 0 (t=0).
-        return self.hcqt_kernels(audio).squeeze(0).permute(2, 0, 1, 3)[1:]  # (time, harmonics, freq_bins, 2)
+        if self.frontend == "rk2s" or (self.frontend == "djt" and self.djt_causal):
+            # Causal processing (RK2S, causal DJT): first frame already corresponds to t=0
+            return self.hcqt_kernels(audio).squeeze(0).permute(2, 0, 1, 3)  # (time, harmonics, freq_bins, 2)
+        else:
+            # VQT and centered DJT: skip the first frame to match annotation alignment
+            # (even kernel_width with padding=K//2 produces one extra leading frame)
+            return self.hcqt_kernels(audio).squeeze(0).permute(2, 0, 1, 3)[1:]  # (time, harmonics, freq_bins, 2)

@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT VQT γ=7 causal + 29ms align + km=8 (vs v8i 37ms align, same km=8).
+# Tests how spec offset time affects RPA.
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km8-29ms-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km8-29ms
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "29ms-align", "km8", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km8-29ms-100ep
+    project: pesto-rk2s
+    tags: ${tags}

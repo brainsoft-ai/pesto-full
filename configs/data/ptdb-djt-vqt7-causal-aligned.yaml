@@ -1,0 +1,21 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + strict-causal + GT-aligned offset.
+# spec[0] at audio time 37ms (= end of GT[0] window [5, 37]ms).
+# spec[i] at 37 + 10i ms naturally aligned with GT[i] window [5+10i, 37+10i] ms.
+# annot_offset = 0 (no further alignment needed).
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.0            # no refill
+djt_causal: true                  # strict-causal
+djt_causal_offset_samples: 592    # 37ms × 16kHz → first frame ends at GT[0] window end

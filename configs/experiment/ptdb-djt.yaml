@@ -1,0 +1,23 @@
+# @package _global_
+
+# PTDB experiment with DJT (Green function) frontend, uniform 50ms half-life,
+# centered convolution + PESTO eq.20 refill (m=0.5).
+#
+# Run: python src/train.py experiment=ptdb-djt logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-uniform-refill
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "hl50ms", "uniform", "refill0.5"]
+
+seed: 0
+
+trainer:
+  max_epochs: 50
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-hl50ms-uniform-refill0.5
+    project: pesto-rk2s
+    tags: ${tags}

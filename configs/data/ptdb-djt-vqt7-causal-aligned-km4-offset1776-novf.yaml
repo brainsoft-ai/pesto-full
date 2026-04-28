@@ -1,0 +1,19 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: false            # ablation: PESTO original (no GT-based voicing filter)
+num_workers: 4
+
+# Same as v8g (best so far) but with filter_unvoiced=false to test PESTO paper's
+# "training is invariant to GT alignment" claim under DJT causal frontend.
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01
+djt_kernel_multiplier: 4
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_samples: 1776

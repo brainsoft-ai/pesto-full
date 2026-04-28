@@ -27,6 +27,15 @@ filter_unvoiced: false
 mmap_mode: null
 channel: null
 annot_offset: 0  # frame offset for annotation alignment (1 for PTDB)
+frontend: vqt  # "vqt" or "djt" (Green function) or "rk2s"
+djt_half_life_sec: 0.01
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.0  # PESTO eq.20 refill factor m ∈ [0, 0.5]; 0=no refill, 0.5=max
+djt_causal: false       # strict-causal DJT (pre_pad=K-1, no [1:] skip); requires djt_refill_factor=0
+djt_causal_offset_samples: 0  # audio sample index at which first causal frame's chunk ends (raw samples at native sr; sr-dependent)
+djt_causal_offset_sec: 0.0     # alternative: time in seconds (auto-scales with sr; takes precedence if > 0). 0.037 = 37ms for PTDB GT alignment
+rk2s_damping_ratio: 0.001
+rk2s_causal_offset_sec: 0.0   # PTDB GT alignment for RK2S frontend; 0.037 = 37ms
 
 # K-fold cross-validation
 fold: null

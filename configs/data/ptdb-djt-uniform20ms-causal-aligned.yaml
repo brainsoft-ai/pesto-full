@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT uniform mode (gamma=0) with 20ms half-life + strict-causal + GT-aligned offset.
+# Shorter half-life reduces envelope center-of-mass backward shift (≈ hl/ln2).
+# spec[0] at audio time 37ms (= end of GT[0] window).
+frontend: djt
+gamma: 0                          # uniform mode (per-freq half_life_sec applied uniformly)
+djt_half_life_sec: 0.02           # 20ms (vs 50ms in v8a, 29ms in v8e for fmin)
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_samples: 592    # 37ms × 16kHz → first frame ends at GT[0] window end

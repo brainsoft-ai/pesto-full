@@ -1,0 +1,17 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT (Green function) frontend in VQT mode (gamma > 0 → per-frequency Q factor)
+# matches PESTO VQT γ=7 setup but via Green function kernels instead of nnAudio.
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0 (VQT mode uses per-freq half-life)
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.5            # PESTO eq.20 max refill (m=1/2)

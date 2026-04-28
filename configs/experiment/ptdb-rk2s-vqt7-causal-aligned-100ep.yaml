@@ -1,0 +1,23 @@
+# @package _global_
+
+# RK2S frontend, VQT γ=7 + 37ms GT alignment, 100 epochs.
+# Replaces DJT (Green function) with RK2S (state-based IIR resonator) at v8g recipe.
+#
+# Run: python src/train.py experiment=ptdb-rk2s-vqt7-causal-aligned-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-rk2s-vqt7-causal-aligned
+  - override /logger: wandb
+
+tags: ["ptdb", "rk2s", "vqt7", "causal", "aligned-37ms", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-rk2s-ptdb-vqt7-causal-aligned-100ep
+    project: pesto-rk2s
+    tags: ${tags}

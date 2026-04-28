@@ -162,11 +162,20 @@ class PESTO(LightningModule):
         :return: A dict containing the configured optimizers and learning-rate schedulers to be used for training.
         """
         optimizer = self.optimizer_cls(params=self.encoder.parameters())
-        monitor = dict(optimizer=optimizer)
+        result = dict(optimizer=optimizer)
         if self.scheduler_cls is not None:
-            monitor["lr_scheduler"] = self.scheduler_cls(optimizer=optimizer)
+            scheduler = self.scheduler_cls(optimizer=optimizer)
+            from torch.optim.lr_scheduler import ReduceLROnPlateau
+            if isinstance(scheduler, ReduceLROnPlateau):
+                result["lr_scheduler"] = {
+                    "scheduler": scheduler,
+                    "monitor": "loss/loss/train",
+                    "interval": "epoch",
+                }
+            else:
+                result["lr_scheduler"] = scheduler
 
-        return monitor
+        return result
 
     def estimate_shift(self) -> None:
         r"""Estimate the shift to predict absolute pitches from relative activations"""

@@ -1,0 +1,21 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT VQT γ=7 + causal + true 37ms alignment + kernel_multiplier=8.
+# Same as v8e but with causal_offset_sec=0.037 (sr-consistent 37ms) instead of buggy
+# offset_samples=592 (which was 12.3ms at 48kHz).
+# K = nextpow2(48000 × 0.0294 × 8) = 16384 @48kHz (= 341ms, 2x PESTO).
+frontend: djt
+gamma: 7
+djt_half_life_sec: 0.01           # ignored when gamma > 0
+djt_kernel_multiplier: 8          # K=16384 @48kHz
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037      # 37ms — sr-consistent (= 1776 @48k, 592 @16k)

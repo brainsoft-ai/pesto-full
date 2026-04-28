@@ -1,0 +1,23 @@
+# @package _global_
+
+# PTDB experiment with DJT-VQT γ=7 frontend in strict-causal mode (no refill).
+# Frame at audio time t = i·S uses chunk = audio[t-K+1 .. t].
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "no-refill", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 50
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal
+    project: pesto-rk2s
+    tags: ${tags}

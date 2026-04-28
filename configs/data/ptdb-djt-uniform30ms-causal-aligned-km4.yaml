@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT uniform mode (gamma=0) + 30ms half-life + causal + 37ms align + km=4.
+# K = nextpow2(48000 × 0.030 × 4) = 8192 @48kHz (= 171ms; same K as v8g and v8k).
+# At K boundary: 4 half-lives → envelope = 6.25% mass. Tests if longer hl (vs 20ms) helps.
+frontend: djt
+gamma: 0
+djt_half_life_sec: 0.03           # 30ms (vs v8k 20ms, v8a 50ms)
+djt_kernel_multiplier: 4
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037

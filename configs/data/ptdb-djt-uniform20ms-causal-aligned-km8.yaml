@@ -1,0 +1,20 @@
+defaults:
+  - default
+
+audio_files: ${paths.data_dir}/ptdb.csv
+annot_files: ${paths.data_dir}/ptdb_annot.csv
+hop_duration: 10.
+annot_offset: 0
+filter_unvoiced: true
+num_workers: 4
+
+# DJT uniform mode (gamma=0) + 20ms half-life + causal + 37ms align + km=8.
+# K = nextpow2(48000 × 0.020 × 8) = 8192 @48kHz (= 171ms; same K as v8g km=4 γ=7).
+# Tests uniform vs VQT (γ=7) with matching K.
+frontend: djt
+gamma: 0                          # uniform mode (per-freq half_life=hl uniformly)
+djt_half_life_sec: 0.02           # 20ms uniform
+djt_kernel_multiplier: 8
+djt_refill_factor: 0.0
+djt_causal: true
+djt_causal_offset_sec: 0.037      # 37ms (= end of GT[0] window)

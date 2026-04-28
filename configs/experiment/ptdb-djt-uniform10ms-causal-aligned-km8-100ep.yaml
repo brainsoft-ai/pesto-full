@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT uniform 10ms half-life + km=8 + causal + 37ms align.
+# K=4096 @48kHz (85ms).
+#
+# Run: python src/train.py experiment=ptdb-djt-uniform10ms-causal-aligned-km8-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-uniform10ms-causal-aligned-km8
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "uniform", "hl10ms", "causal", "true-aligned", "km8", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-uniform10ms-causal-aligned-km8-100ep
+    project: pesto-rk2s
+    tags: ${tags}

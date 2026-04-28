@@ -1,0 +1,23 @@
+# @package _global_
+
+# DJT VQT γ=7 + causal-aligned + km=4 (PESTO-equivalent K) + TRUE 37ms offset.
+# Corrects the prior offset=592 (12.3ms at 48kHz) bug to 1776 (37ms at 48kHz).
+#
+# Run: python src/train.py experiment=ptdb-djt-vqt7-causal-aligned-km4-offset1776-100ep logger=wandb
+
+defaults:
+  - override /data: ptdb-djt-vqt7-causal-aligned-km4-offset1776
+  - override /logger: wandb
+
+tags: ["ptdb", "djt", "vqt7", "causal", "true-aligned", "km4", "offset1776", "100ep", "ablation"]
+
+seed: 0
+
+trainer:
+  max_epochs: 100
+
+logger:
+  wandb:
+    name: pesto-djt-ptdb-vqt7-causal-aligned-km4-offset1776-100ep
+    project: pesto-rk2s
+    tags: ${tags}
